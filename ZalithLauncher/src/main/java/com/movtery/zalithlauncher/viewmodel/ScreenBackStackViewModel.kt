@@ -52,6 +52,12 @@ class ScreenBackStackViewModel : ViewModel() {
     val clearBeforeNavKeys = listOf(
         settingsScreen::class,
         downloadScreen::class,
-        NormalNavKey.Multiplayer::class
+        NormalNavKey.Multiplayer::class,
+        NormalNavKey.HazeMusic::class,
+        NormalNavKey.HazeLiveTab::class,
+        NormalNavKey.HazeSkins::class,
+        NormalNavKey.HazeWeb::class,
+        NormalNavKey.HazeExtra::class,
+        NormalNavKey.HazeAi::class
     )
 }

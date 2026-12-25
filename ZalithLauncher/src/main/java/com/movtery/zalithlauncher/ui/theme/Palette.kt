@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.theme
 
+import com.movtery.zalithlauncher.setting.VidroSettings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
@@ -42,10 +43,16 @@ fun onBackgroundColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 @Composable
 fun cardColor(
     influencedByBackground: Boolean = true
-): Color = influencedByBackgroundColor(
-    color = MaterialTheme.colorScheme.surfaceBright,
-    enabled = influencedByBackground
-)
+): Color {
+    val color = influencedByBackgroundColor(
+        color = MaterialTheme.colorScheme.surfaceBright,
+        enabled = influencedByBackground
+    )
+    //com o Liquid Glass os cartões deixam o fundo animado aparecer
+    return if (influencedByBackground && VidroSettings.liquidGlass.state) {
+        color.copy(alpha = color.alpha * 0.6f)
+    } else color
+}
 @Composable
 fun onCardColor(): Color = MaterialTheme.colorScheme.onSurface
 /**

@@ -234,7 +234,7 @@ android {
 
     defaultConfig {
         applicationId = zalithPackageName
-        applicationIdSuffix = ".v2"
+        applicationIdSuffix = ".vidro"
         minSdk = 26
         targetSdk = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -410,6 +410,8 @@ buildKeys {
 }
 
 dependencies {
+    // transmissão ao vivo (Apache-2.0)
+    implementation("com.github.pedroSG94.RootEncoder:library:2.7.5")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)

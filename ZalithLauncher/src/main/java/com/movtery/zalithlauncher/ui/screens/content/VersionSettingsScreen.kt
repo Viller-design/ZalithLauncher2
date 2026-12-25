@@ -33,7 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRailItem
+import com.movtery.zalithlauncher.ui.vidro.VidroRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -198,7 +198,7 @@ private fun TabMenu(
                 )
             }
 
-            NavigationRailItem(
+            VidroRailItem(
                 selected = versionsScreenKey === item.key,
                 onClick = {
                     backStack.navigateOnce(item.key)

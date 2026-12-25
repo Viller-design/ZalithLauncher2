@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -135,7 +137,33 @@
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation"
             android:process=":game"
             android:launchMode="standard"
+            android:supportsPictureInPicture="true"
             android:screenOrientation="sensorLandscape" />
+        <activity
+            android:name=".dual.VMActivity2"
+            android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation"
+            android:process=":game2"
+            android:taskAffinity=":game2"
+            android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
+            android:screenOrientation="sensorLandscape" />
+        <service
+            android:name=".dual.GameService2"
+            android:foregroundServiceType="specialUse"
+            android:process=":game2">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_TYPE"
+                android:value="Running a second game instance" />
+        </service>
+        <service
+            android:name=".live.RecordService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection|microphone" />
+        <service
+            android:name=".live.LiveService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection|microphone"
+            android:process=":game" />
         <activity android:name=".ui.activities.ErrorActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation"
             android:screenOrientation="sensorLandscape" />

@@ -65,6 +65,14 @@ sealed interface NormalNavKey : TitledNavKey {
     ) : NormalNavKey {
         @Contextual override val title: AndroidStringText = androidText(R.string.page_title_select_files)
     }
+    /** Abas do Haze */
+    @Serializable data object HazeMusic : NormalNavKey
+    @Serializable data object HazeLiveTab : NormalNavKey
+    @Serializable data object HazeSkins : NormalNavKey
+    @Serializable data object HazeWeb : NormalNavKey
+    @Serializable data object HazeExtra : NormalNavKey
+    @Serializable data object HazeAi : NormalNavKey
+
     /** 多人联机屏幕 */
     @Serializable data object Multiplayer: NormalNavKey {
         @Contextual override val title: AndroidStringText = androidText(R.string.terracotta_terracotta)

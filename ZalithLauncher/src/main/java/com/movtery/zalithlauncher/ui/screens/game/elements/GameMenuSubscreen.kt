@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.game.elements
 
+import com.movtery.zalithlauncher.ui.vidro.LiveGameTab
+import com.movtery.zalithlauncher.ui.vidro.MusicGameTab
+import com.movtery.zalithlauncher.ui.vidro.DualGameTab
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -70,7 +73,6 @@ import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
-import com.movtery.zalithlauncher.ui.components.DualMenuSubscreen
 import com.movtery.zalithlauncher.ui.components.IntInputField
 import com.movtery.zalithlauncher.ui.components.MenuListLayout
 import com.movtery.zalithlauncher.ui.components.MenuSliderLayout
@@ -83,6 +85,7 @@ import com.movtery.zalithlauncher.ui.control.gyroscope.isGyroscopeAvailable
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.cardTitleColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
+import com.movtery.zalithlauncher.ui.vidro.TurboPanel
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import com.movtery.zalithlauncher.utils.customResolutionRange
 import com.movtery.zalithlauncher.utils.ensureCustomResolutionInitialized
@@ -121,12 +124,20 @@ fun GameMenuSubscreen(
     onSendKeycode: () -> Unit,
     onReplacementControl: () -> Unit,
     onEditLayout: () -> Unit,
-    onShowToast: (AndroidStringText, Int) -> Unit
+    onShowToast: (AndroidStringText, Int) -> Unit,
+    fps: () -> Int
 ) {
-    DualMenuSubscreen(
-        state = state,
-        closeScreen = closeScreen,
-        leftMenuContent = {
+    TurboPanel(
+        visible = state == MenuState.SHOW,
+        onClose = closeScreen,
+        fps = fps,
+        onRefreshWindowSize = onRefreshWindowSize,
+        extraTabs = listOf<Pair<String, @Composable () -> Unit>>(
+            "LIVE" to { LiveGameTab() },
+            "MÚSICA" to { MusicGameTab() },
+            "DUPLO" to { DualGameTab() }
+        ),
+        controls = {
             val pagerState = rememberPagerState(pageCount = { controlTabs.size })
 
             LaunchedEffect(controlMenuTabIndex) {
@@ -187,14 +198,7 @@ fun GameMenuSubscreen(
                 }
             }
         },
-        rightMenuTitle = {
-            Text(
-                modifier = Modifier.padding(all = 8.dp),
-                text = stringResource(R.string.game_menu_title),
-                style = MaterialTheme.typography.titleMedium
-            )
-        },
-        rightMenuContent = {
+        actions = {
             GameActionContent(
                 modifier = Modifier.weight(1f),
                 onForceClose = onForceClose,

@@ -765,7 +765,18 @@ fun GameScreen(
             modifier = Modifier.fillMaxSize()
         )
 
+        //captura o FPS quando a bolinha o exibe ou quando o painel turbo está aberto
+        val needFps = (GameUiSettings.showMenuBall.state && GameUiSettings.showFPS.state) ||
+                viewModel.gameMenuState == MenuState.SHOW
+        DisposableEffect(needFps) {
+            if (needFps) viewModel.startFpsCapture()
+            onDispose {
+                viewModel.stopFpsCapture()
+            }
+        }
+
         GameMenuSubscreen(
+            fps = { viewModel.gameFps },
             state = viewModel.gameMenuState,
             controlMenuTabIndex = viewModel.controlMenuTabIndex,
             onControlMenuTabChange = { viewModel.controlMenuTabIndex = it },
@@ -832,12 +843,6 @@ fun GameScreen(
             if (GameUiSettings.showMenuBall.state) {
                 //在这里根据设置决定是否启用帧率捕获协程
                 val showFps = GameUiSettings.showFPS.state
-                DisposableEffect(showFps) {
-                    if (showFps) viewModel.startFpsCapture()
-                    onDispose {
-                        viewModel.stopFpsCapture()
-                    }
-                }
 
                 DraggableGameBall(
                     position = GameUiSettings.menuBallPos.state,

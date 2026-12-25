@@ -97,6 +97,7 @@ import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.utils.network.openLink
 import com.movtery.zalithlauncher.utils.network.openLinkInternal
 import com.movtery.zalithlauncher.utils.string.getMessageOrToString
+import com.movtery.zalithlauncher.ui.vidro.VidroMusic
 import com.movtery.zalithlauncher.viewmodel.BackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
@@ -799,6 +800,16 @@ class MainActivity : BaseAppCompatActivity() {
             importControlFiles(listOf(uri))
         }
         return uri != null
+    }
+
+    override fun onStart() {
+        super.onStart()
+        VidroMusic.onForeground()
+    }
+
+    override fun onStop() {
+        VidroMusic.onBackground()
+        super.onStop()
     }
 
     override fun onResume() {

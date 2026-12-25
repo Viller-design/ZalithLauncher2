@@ -18,6 +18,24 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import com.movtery.zalithlauncher.ui.base.BaseScreen
+import com.movtery.zalithlauncher.ui.vidro.MusicScreen
+import com.movtery.zalithlauncher.ui.vidro.LiveScreen
+import com.movtery.zalithlauncher.ui.vidro.NameMcScreen
+import com.movtery.zalithlauncher.ui.vidro.PageHeader
+import com.movtery.zalithlauncher.ui.vidro.WebTab
+import com.movtery.zalithlauncher.ui.vidro.AiScreen
+import com.movtery.zalithlauncher.ui.vidro.ExtraTab
+import com.movtery.zalithlauncher.ui.vidro.HazeShapes
+import androidx.compose.foundation.Image
+import com.movtery.zalithlauncher.ui.vidro.vidroAccent
+import com.movtery.zalithlauncher.ui.vidro.SideBarItem
+import com.movtery.zalithlauncher.ui.vidro.GlassPanel
+import com.movtery.zalithlauncher.ui.vidro.AnimatedBlobs
+import com.movtery.zalithlauncher.setting.VidroSettings
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -170,14 +188,18 @@ fun MainScreen(
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
-        Column(
+        //fundo animado atrás de todas as telas
+        if (!isBackgroundValid && VidroSettings.globalTheme.state && VidroSettings.animatedBackground.state) {
+            AnimatedBlobs(accent = vidroAccent(), modifier = Modifier.fillMaxSize())
+        }
+        Row(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            TopBar(
+            SideBar(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp),
+                    .fillMaxHeight()
+                    .padding(start = 6.dp, top = 6.dp, bottom = 6.dp),
                 mainScreenKey = mainScreenKey,
                 inLauncherScreen = inLauncherScreen,
                 taskRunning = taskRunning,
@@ -202,6 +224,12 @@ fun MainScreen(
                         screenKey = NormalNavKey.Multiplayer
                     )
                 },
+                openHaze = { key ->
+                    screenBackStackModel.mainScreen.removeAndNavigateTo(
+                        removes = screenBackStackModel.clearBeforeNavKeys,
+                        screenKey = key
+                    )
+                },
                 openFileManager = {
                     eventViewModel.sendEvent(
                         EventViewModel.Event.OpenFileManager(
@@ -216,9 +244,12 @@ fun MainScreen(
 
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxHeight()
                     .weight(1f)
             ) {
+                Column(Modifier.fillMaxSize()) {
+                if (!inLauncherScreen) PageHeader(mainScreenKey)
+                HazeShapes(cut = !inLauncherScreen, modifier = Modifier.weight(1f)) {
                 NavStateHost(rootKey = screenBackStackModel.mainScreen) {
                     NavigationUI(
                         modifier = Modifier.fillMaxSize(),
@@ -229,6 +260,8 @@ fun MainScreen(
                         modifyVersionViewModel = modifyVersionViewModel,
                         submitError = submitError
                     )
+                }
+                }
                 }
 
                 TaskMenu(
@@ -247,7 +280,7 @@ fun MainScreen(
 }
 
 @Composable
-private fun <E: TitledNavKey> TopBar(
+private fun <E: TitledNavKey> SideBar(
     mainScreenKey: E?,
     inLauncherScreen: Boolean,
     taskRunning: Boolean,
@@ -259,227 +292,90 @@ private fun <E: TitledNavKey> TopBar(
     toSettingsScreen: () -> Unit,
     toDownloadScreen: () -> Unit,
     toMultiplayerScreen: () -> Unit,
+    openHaze: (TitledNavKey) -> Unit,
     openFileManager: () -> Unit,
     changeExpandedState: () -> Unit,
 ) {
-    val festivals = LocalFestivals.current
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
-    val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
-    val inDownloadScreen = mainScreenKey is NestedNavKey.Download
-    val inSettingsScreen = mainScreenKey is NestedNavKey.Settings
-
-    CompositionLocalProvider(
-        LocalContentColor provides contentColor
-    ) {
-        ConstraintLayout(modifier = modifier) {
-            val (backCenter, title, endButtons) = createRefs()
-
-            val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-
-            Row(
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
+        GlassPanel(modifier = modifier, shape = RoundedCornerShape(22.dp)) {
+            Column(
                 modifier = Modifier
-                    .constrainAs(backCenter) {
-                        start.linkTo(parent.start)
-                        top.linkTo(parent.top)
-                        bottom.linkTo(parent.bottom)
-                    }
                     .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                AnimatedVisibility(
-                    visible = !inLauncherScreen
-                ) {
-                    Row(modifier = Modifier.fillMaxHeight()) {
-                        Spacer(Modifier.width(12.dp))
-
-                        IconButton(
-                            modifier = Modifier.fillMaxHeight(),
-                            onClick = {
-                                if (!inLauncherScreen) {
-                                    //不在主屏幕时才允许返回
-                                    backDispatcher?.onBackPressed() ?: run {
-                                        onScreenBack()
-                                    }
-                                }
-                            }
-                        ) {
-                            Icon(
-                                modifier = Modifier.size(24.dp),
-                                painter = painterResource(R.drawable.ic_arrow_back),
-                                contentDescription = stringResource(R.string.generic_back)
-                            )
-                        }
-
-                        IconButton(
-                            modifier = Modifier.fillMaxHeight(),
-                            onClick = {
-                                if (!inLauncherScreen) {
-                                    //不在主屏幕时才允许回到主页面
-                                    toMainScreen()
-                                }
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_home_filled),
-                                contentDescription = stringResource(R.string.generic_main_menu)
-                            )
-                        }
-                    }
-                }
-            }
-            val parentRes = mainScreenKey?.title
-            val childRes = (mainScreenKey as? BackStackNavKey<*>)?.currentKey?.title
-
-            Crossfade(
-                modifier = Modifier.constrainAs(title) {
-                    centerVerticallyTo(parent)
-                    start.linkTo(backCenter.end, margin = 16.dp)
-                },
-                targetState = parentRes to childRes
-            ) { (parent, child) ->
-                val style = MaterialTheme.typography.titleMedium
-                val softWarp = false
-                val maxLines = 1
-
-                if (parent == null) {
-                    if (festivals.isEmpty()) {
-                        Text(
-                            text = BuildKeys.LAUNCHER_IDENTIFIER,
-                            style = style,
-                            softWrap = softWarp,
-                            maxLines = maxLines
-                        )
-                    } else {
-                        FestivalTitleText(
-                            festivals = festivals,
-                            style = style,
-                            maxLines = maxLines
-                        )
-                    }
-                } else {
-                    val titleText = if (child != null) {
-                        androidText(parent, androidText(" - "), child)
-                    } else {
-                        parent
-                    }
-
-                    AndroidStringText(
-                        text = titleText,
-                        style = style,
-                        softWrap = softWarp,
-                        maxLines = maxLines
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .constrainAs(endButtons) {
-                        top.linkTo(parent.top)
-                        bottom.linkTo(parent.bottom)
-                        end.linkTo(parent.end, margin = 12.dp)
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                AnimatedVisibility(
-                    visible = !(isTasksExpanded || taskRunning),
-                    enter = slideInVertically(
-                        initialOffsetY = { -50 }
-                    ) + fadeIn(),
-                    exit = slideOutVertically(
-                        targetOffsetY = { -50 }
-                    ) + fadeOut()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(shape = MaterialTheme.shapes.large)
-                            .clickable { changeExpandedState() }
-                            .padding(all = 8.dp)
-                            .width(120.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        LinearProgressIndicator(modifier = Modifier.weight(1f))
-                        Icon(
-                            modifier = Modifier.size(22.dp),
-                            painter = painterResource(R.drawable.ic_assignment_filled),
-                            contentDescription = stringResource(R.string.main_task_menu)
-                        )
-                    }
-                }
-
-                IconButton(
-                    onClick = openFileManager
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_folder_filled),
-                        contentDescription = null
-                    )
-                }
-
-                TopBarRailItem(
-                    selected = inMultiplayerScreen,
-                    painter = painterResource(R.drawable.ic_group_filled),
-                    text = stringResource(R.string.terracotta),
-                    onClick = {
-                        if (!inMultiplayerScreen) toMultiplayerScreen()
-                    },
+                Image(
+                    modifier = Modifier.size(34.dp),
+                    painter = painterResource(R.drawable.haze_mark),
+                    contentDescription = "Haze Launcher"
                 )
-
-                TopBarRailItem(
-                    selected = inDownloadScreen,
-                    painter = painterResource(R.drawable.ic_download_2_filled),
-                    text = stringResource(R.string.generic_download),
-                    onClick = {
-                        if (!inDownloadScreen) toDownloadScreen()
-                    },
-                )
-
-                TopBarRailItem(
-                    selected = inSettingsScreen,
-                    painter = painterResource(R.drawable.ic_settings_filled),
-                    text = stringResource(R.string.generic_setting),
-                    onClick = {
-                        if (!inSettingsScreen) toSettingsScreen()
-                    },
-                )
+                if (!inLauncherScreen) {
+                    SideEntry(R.drawable.ic_arrow_back, stringResource(R.string.generic_back), false) {
+                        backDispatcher?.onBackPressed() ?: run { onScreenBack() }
+                    }
+                }
+                SideEntry(R.drawable.ic_home_filled, "Início", inLauncherScreen) {
+                    if (!inLauncherScreen) toMainScreen()
+                }
+                SideEntry(
+                    R.drawable.ic_download_2_filled,
+                    stringResource(R.string.generic_download),
+                    mainScreenKey is NestedNavKey.Download
+                ) {
+                    if (mainScreenKey !is NestedNavKey.Download) toDownloadScreen()
+                }
+                SideEntry(R.drawable.ic_group_filled, "Online", mainScreenKey is NormalNavKey.Multiplayer) {
+                    if (mainScreenKey !is NormalNavKey.Multiplayer) toMultiplayerScreen()
+                }
+                SideEntry(R.drawable.ic_checkroom, "Skins", mainScreenKey is NormalNavKey.HazeSkins) {
+                    if (mainScreenKey !is NormalNavKey.HazeSkins) openHaze(NormalNavKey.HazeSkins)
+                }
+                SideEntry(R.drawable.ic_music_note, "Músicas", mainScreenKey is NormalNavKey.HazeMusic) {
+                    if (mainScreenKey !is NormalNavKey.HazeMusic) openHaze(NormalNavKey.HazeMusic)
+                }
+                SideEntry(R.drawable.ic_video_settings, "Live", mainScreenKey is NormalNavKey.HazeLiveTab) {
+                    if (mainScreenKey !is NormalNavKey.HazeLiveTab) openHaze(NormalNavKey.HazeLiveTab)
+                }
+                SideEntry(R.drawable.ic_extension_outlined, "Extra", mainScreenKey is NormalNavKey.HazeExtra) {
+                    if (mainScreenKey !is NormalNavKey.HazeExtra) openHaze(NormalNavKey.HazeExtra)
+                }
+                SideEntry(R.drawable.ic_videogame_asset_outlined, "IA", mainScreenKey is NormalNavKey.HazeAi) {
+                    if (mainScreenKey !is NormalNavKey.HazeAi) openHaze(NormalNavKey.HazeAi)
+                }
+                SideEntry(R.drawable.ic_link, "Web", mainScreenKey is NormalNavKey.HazeWeb) {
+                    if (mainScreenKey !is NormalNavKey.HazeWeb) openHaze(NormalNavKey.HazeWeb)
+                }
+                SideEntry(R.drawable.ic_folder_filled, "Arquivos", false, openFileManager)
+                SideEntry(R.drawable.ic_settings_filled, "Ajustes", mainScreenKey is NestedNavKey.Settings) {
+                    if (mainScreenKey !is NestedNavKey.Settings) toSettingsScreen()
+                }
+                if (!(isTasksExpanded || taskRunning)) {
+                    SideEntry(R.drawable.ic_assignment_filled, "Tarefas", false, changeExpandedState)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun TopBarRailItem(
-    selected: Boolean,
-    painter: Painter,
-    text: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit = {},
-    textStyle: TextStyle = MaterialTheme.typography.labelMedium
-) {
-    TextRailItem(
-        modifier = modifier,
+private fun SideEntry(icon: Int, text: String, selected: Boolean, onClick: () -> Unit) {
+    SideBarItem(
+        selected = selected,
         onClick = onClick,
-        text = {
-            AnimatedVisibility(visible = selected) {
-                Row {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = text,
-                        style = textStyle
-                    )
-                }
-            }
-        },
         icon = {
             Icon(
-                painter = painter,
+                modifier = Modifier.size(22.dp),
+                painter = painterResource(icon),
                 contentDescription = text
             )
         },
-        selected = selected,
-        selectedPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-        unSelectedPadding = PaddingValues(all = 8.dp),
+        label = {
+            Text(text = text, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
     )
 }
 
@@ -646,6 +542,36 @@ private fun NavigationUI(
                         eventViewModel = eventViewModel,
                         submitError = submitError,
                     )
+                }
+                entry<NormalNavKey.HazeMusic> { key ->
+                    BaseScreen(screenKey = key, currentKey = screenBackStackModel.mainScreen.currentKey) { _ ->
+                        MusicScreen()
+                    }
+                }
+                entry<NormalNavKey.HazeLiveTab> { key ->
+                    BaseScreen(screenKey = key, currentKey = screenBackStackModel.mainScreen.currentKey) { _ ->
+                        LiveScreen(openLink = { eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it)) })
+                    }
+                }
+                entry<NormalNavKey.HazeSkins> { key ->
+                    BaseScreen(screenKey = key, currentKey = screenBackStackModel.mainScreen.currentKey) { _ ->
+                        NameMcScreen()
+                    }
+                }
+                entry<NormalNavKey.HazeWeb> { key ->
+                    BaseScreen(screenKey = key, currentKey = screenBackStackModel.mainScreen.currentKey) { _ ->
+                        WebTab(openLink = { eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it)) })
+                    }
+                }
+                entry<NormalNavKey.HazeAi> { key ->
+                    BaseScreen(screenKey = key, currentKey = screenBackStackModel.mainScreen.currentKey) { _ ->
+                        AiScreen()
+                    }
+                }
+                entry<NormalNavKey.HazeExtra> { key ->
+                    BaseScreen(screenKey = key, currentKey = screenBackStackModel.mainScreen.currentKey) { _ ->
+                        ExtraTab()
+                    }
                 }
                 entry<NormalNavKey.Multiplayer> {
                     MultiplayerScreen(

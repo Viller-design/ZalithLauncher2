@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.game.launch
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import android.content.Context
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.Task
@@ -99,6 +101,8 @@ class GameLaunchFlow(scope: CoroutineScope) {
         context: Context,
         version: Version,
         skipAccountRefresh: Boolean = false,
+        account: Account? = null,
+        second: Boolean = false,
         exitActivity: () -> Unit,
         ensureVulkanSupported: suspend (String?, VulkanCheckRequest) -> Boolean = { _, _ -> true },
         onRendererUnsupported: suspend (RendererInterface, Version) -> Boolean = { _, _ -> true },
@@ -115,7 +119,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
             return
         }
 
-        val account = AccountsManager.currentAccountFlow.value ?: return
+        val chosen = account ?: AccountsManager.currentAccountFlow.value ?: return
         var errorReported = false
         val handleError: (ErrorViewModel.ThrowableMessage) -> Unit = { message ->
             if (!errorReported) {
@@ -131,7 +135,8 @@ class GameLaunchFlow(scope: CoroutineScope) {
                         buildLaunchPhases(
                             context = context,
                             version = version,
-                            account = account,
+                            account = chosen,
+                            second = second,
                             skipAccountRefresh = skipAccountRefresh,
                             exitActivity = exitActivity,
                             ensureVulkanSupported = ensureVulkanSupported,
@@ -169,6 +174,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
         context: Context,
         version: Version,
         account: Account,
+        second: Boolean,
         skipAccountRefresh: Boolean,
         exitActivity: () -> Unit,
         ensureVulkanSupported: suspend (String?, VulkanCheckRequest) -> Boolean,
@@ -271,8 +277,15 @@ class GameLaunchFlow(scope: CoroutineScope) {
                             .build()
                     )
                 }
-                runGame(context, version, account)
-                exitActivity()
+                if (second) {
+                    // a janelinha precisa ser criada enquanto o jogo atual ainda está na frente
+                    withContext(Dispatchers.Main) { exitActivity() }
+                    delay(700L)
+                    runGame(context, version, account, second = true)
+                } else {
+                    runGame(context, version, account)
+                    exitActivity()
+                }
             }
         }
     }

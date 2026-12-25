@@ -32,7 +32,7 @@ import com.movtery.zalithlauncher.utils.logging.Logger
 
 private const val TAG = "GameService"
 
-class GameService : Service() {
+open class GameService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {

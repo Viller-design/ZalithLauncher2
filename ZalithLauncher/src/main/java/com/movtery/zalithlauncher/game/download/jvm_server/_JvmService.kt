@@ -70,7 +70,7 @@ fun Throwable.isProcessStartRefused(): Boolean =
 /**
  * 与 JVM 安装运行互斥、开跑前必须清场的子进程名后缀
  */
-private val JVM_EXCLUSIVE_SUFFIXES = listOf(":jvm", ":game")
+private val JVM_EXCLUSIVE_SUFFIXES = listOf(":jvm", ":game", ":game2")
 
 /** 判定进程名是否属于运行安装 JVM 前必须消失的互斥进程 */
 internal fun isJvmExclusiveProcess(processName: String, mainProcessName: String): Boolean =

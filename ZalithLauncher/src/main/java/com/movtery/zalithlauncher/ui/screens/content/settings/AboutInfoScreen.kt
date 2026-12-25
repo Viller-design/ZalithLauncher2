@@ -37,6 +37,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,6 +104,29 @@ fun AboutInfoScreen(
             animatedItem { ctx ->
                 ChunkLayout(
                     modifier = Modifier.animated(ctx),
+                    title = "Colaboradores"
+                ) {
+                    ButtonIconItem(
+                        icon = painterResource(R.drawable.haze_mark),
+                        title = "Craude",
+                        text = "Programador, designer, DJ e estagiário não remunerado do Haze Launcher",
+                        button = {}
+                    )
+                }
+            }
+
+            animatedItem { ctx ->
+                var showCredits by rememberSaveable { mutableStateOf(false) }
+                Column(
+                    modifier = Modifier.animated(ctx),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(onClick = { showCredits = !showCredits }) {
+                        Text(if (showCredits) "Esconder créditos e licenças" else "Créditos e licenças do código original")
+                    }
+                    if (showCredits) {
+                ChunkLayout(
+                    modifier = Modifier,
                     title = stringResource(R.string.about_launcher_title)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -137,11 +164,9 @@ fun AboutInfoScreen(
                         )
                     }
                 }
-            }
 
-            animatedItem { ctx ->
                 ChunkLayout(
-                    modifier = Modifier.animated(ctx),
+                    modifier = Modifier,
                     title = stringResource(R.string.about_acknowledgements_title)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -239,18 +264,17 @@ fun AboutInfoScreen(
                         )
                     }
                 }
-            }
 
-            //额外依赖库板块
-            animatedItem { ctx ->
                 ChunkLayout(
-                    modifier = Modifier.animated(ctx),
+                    modifier = Modifier,
                     title = stringResource(R.string.about_library_title)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         libraryData.forEach { info ->
                             LibraryInfoItem(info = info, openLicense = openLicense, openLink = openLink)
                         }
+                    }
+                }
                     }
                 }
             }

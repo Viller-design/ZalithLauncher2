@@ -18,6 +18,17 @@
 
 package com.movtery.zalithlauncher.ui.activities
 
+import android.os.Process
+import com.movtery.zalithlauncher.dual.GameService2
+import com.movtery.zalithlauncher.dual.HazeDual
+import com.movtery.zalithlauncher.dual.VMActivity2
+import com.movtery.zalithlauncher.live.HazeLive
+import com.movtery.zalithlauncher.live.LivePixOverlay
+import com.movtery.zalithlauncher.live.LiveService
+import com.movtery.zalithlauncher.live.LiveState
+import com.movtery.zalithlauncher.setting.VidroSettings
+import com.movtery.zalithlauncher.ui.vidro.MusicBadge
+import com.movtery.zalithlauncher.ui.vidro.VidroMusic
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -435,7 +446,11 @@ class VMViewModel : ViewModel() {
     }
 }
 
-class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
+open class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
+    private val isSecondGame: Boolean get() = this is VMActivity2
+    val gameName: String? get() = vmViewModel.currentLayout?.session?.activityTitle
+    private val serviceClass: Class<*> get() = if (isSecondGame) GameService2::class.java else GameService::class.java
+
     override fun isIgnoreNotch(): Boolean = RendererSettings.gameFullScreen.getValue()
 
     private val errorViewModel: ErrorViewModel by viewModels()
@@ -499,7 +514,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         //启动前台服务，防止后台网络中断
         runCatching {
             //应用处于后台等受限状态时系统会拒绝启动，此时无需保活，忽略即可
-            startService(Intent(this, GameService::class.java))
+            startService(Intent(this, serviceClass))
         }
 
         window?.apply {
@@ -625,6 +640,10 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                 }
 
                 NoteWeaverPanel(viewModel = noteWeaverViewModel)
+
+                if (VidroSettings.musicOverlay.state) {
+                    MusicBadge()
+                }
             }
         }
 
@@ -703,6 +722,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
             layout.session.handler.onResume()
         }
         tryStartGame()
+        if (!isSecondGame && VidroSettings.musicInGame.getValue()) VidroMusic.autoPlayOnce()
     }
 
     private fun applyNativeWindowState() {
@@ -722,6 +742,10 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                 isSignal,
                 session.launcher.getLogFile().absolutePath
             )
+        } else if (isSecondGame || HazeDual.isSecondRunning(this)) {
+            // com dois jogos abertos, fecha só este
+            finishAndRemoveTask()
+            Process.killProcess(Process.myPid())
         } else {
             //重启启动器
             ProcessPhoenix.triggerRebirth(this@VMActivity)
@@ -755,12 +779,14 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
     override fun onStart() {
         super.onStart()
+        VidroMusic.onForeground()
         nativeWindowHovered = 1
         applyNativeWindowState()
     }
 
     override fun onStop() {
         super.onStop()
+        if (HazeLive.state == LiveState.OFF) VidroMusic.onBackground()
         nativeWindowHovered = 0
         applyNativeWindowState()
     }
@@ -918,7 +944,11 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
     }
 
     private fun stopAllService() {
-        stopService(Intent(this, GameService::class.java))
+        stopService(Intent(this, serviceClass))
+        if (!isSecondGame) {
+            LiveService.stop(this)
+            LivePixOverlay.hide()
+        }
         if (TerracottaVPNService.isRunning()) {
             //停止指令必须用 stopService 下发
             stopService(Intent(this, TerracottaVPNService::class.java))
@@ -1297,9 +1327,14 @@ fun runGame(
     context: Context,
     version: Version,
     account: Account,
+    second: Boolean = false,
 ) {
-    startGameService(context)
-    val intent = Intent(context, VMActivity::class.java).apply {
+    if (second) {
+        runCatching { context.startService(Intent(context, GameService2::class.java)) }
+    } else startGameService(context)
+    val target = if (second) VMActivity2::class.java else VMActivity::class.java
+    val intent = Intent(context, target).apply {
+        if (second) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         putExtra(INTENT_RUN_GAME, true)
         putExtra(INTENT_GAME_CONFIG, LaunchConfig(version, account))
     }
